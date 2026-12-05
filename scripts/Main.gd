@@ -54,6 +54,7 @@ func _ready() -> void:
 	add_child(ui)
 	Game.world_ready.connect(_on_world_ready)
 	Game.era_changed.connect(func(_e): objects.refresh_all())
+	Game.income_at.connect(_on_income)
 	if Game.world != null:
 		_on_world_ready()
 	else:
@@ -366,3 +367,20 @@ func _apply_tool(a: Vector2i, b: Vector2i) -> void:
 				if v.mode in ["road", "rail"] and v.state != "stopped":
 					pass
 	_update_preview(b)
+
+# ------------------------------------------------------------ ingresos flotantes
+const FloatTextScript := preload("res://scripts/render/FloatText.gd")
+
+func _on_income(g: Vector2, amount: float) -> void:
+	if Game.world == null:
+		return
+	var hh = 0.0
+	if Game.world.inside(int(g.x), int(g.y)):
+		hh = Game.world.height[Game.world.idx(int(g.x), int(g.y))]
+	var ft = Node2D.new()
+	ft.set_script(FloatTextScript)
+	ft.text = "+" + Defs.money_str(amount)
+	ft.position = Iso.to_screen(g.x, g.y, hh + 4)
+	ft.z_index = 30
+	add_child(ft)
+	ui.sfx("cash")

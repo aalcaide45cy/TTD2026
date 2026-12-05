@@ -369,8 +369,45 @@ func toast(s: String) -> void:
 	lbl_toast.modulate.a = 1.0
 	toast_t = 3.0
 
-func sfx(_name: String) -> void:
-	pass
+var _sfx_players = {}
+var _sfx_last = {}
+
+func sfx(name: String) -> void:
+	var now = Time.get_ticks_msec()
+	if now - int(_sfx_last.get(name, 0)) < 250:
+		return
+	_sfx_last[name] = now
+	if not _sfx_players.has(name):
+		var p = AudioStreamPlayer.new()
+		p.stream = _make_sound(name)
+		p.volume_db = -10.0
+		add_child(p)
+		_sfx_players[name] = p
+	_sfx_players[name].play()
+
+func _make_sound(name: String) -> AudioStreamWAV:
+	var rate = 22050
+	var notes = []
+	match name:
+		"cash": notes = [[1318.5, 0.07], [1760.0, 0.16]]
+		"build": notes = [[140.0, 0.09]]
+		_: notes = [[660.0, 0.08]]
+	var data = PackedByteArray()
+	for n in notes:
+		var count = int(rate * n[1])
+		for i in count:
+			var env = 1.0 - float(i) / count
+			var v = sin(TAU * n[0] * i / rate) * env * env
+			if name == "build":
+				v = (v + randf_range(-0.3, 0.3) * env) * 0.8
+			var sv = int(clamp(v, -1.0, 1.0) * 20000)
+			data.append(sv & 0xff)
+			data.append((sv >> 8) & 0xff)
+	var w = AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = rate
+	w.data = data
+	return w
 
 # ------------------------------------------------------------ minimapa
 func _build_minimap() -> void:

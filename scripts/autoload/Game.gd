@@ -9,6 +9,7 @@ signal vehicle_added(v)
 signal vehicle_removed(v)
 signal era_changed(era: int)
 signal game_over(reason: String)
+signal income_at(grid_pos: Vector2, amount: float)
 
 const EPOCH := 1800
 const MONTH_DAYS := [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
@@ -159,6 +160,7 @@ func cargo_payment(cargo: String, amount: int, dist: float, days: int) -> float:
 
 func deliver_cargo(v, st, cargo: String, amount: int, pay: float) -> void:
 	earn(pay, "income")
+	income_at.emit(st.center(), pay)
 	deliveries_total[cargo] = deliveries_total.get(cargo, 0) + amount
 	var c = st.catchment()
 	var best = null
