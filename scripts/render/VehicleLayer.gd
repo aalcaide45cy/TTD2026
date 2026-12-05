@@ -97,7 +97,7 @@ func _process(_delta: float) -> void:
 			spr.position = p
 			spr.visible = not hidden
 			var sdir = Vector2(hd.x - hd.y, (hd.x + hd.y) * 0.5)
-			spr.flip_h = sdir.x > 0.0
+			spr.flip_h = sdir.x * sdir.y > 0.0
 			spr.modulate = Color(1.3, 1.3, 0.8) if v == selected else Color.WHITE
 			if v.mode == "air" and k == 0:
 				var ground = v.world.height[v.world.idx(clamp(int(g.x), 0, v.world.w - 1), clamp(int(g.y), 0, v.world.h - 1))]

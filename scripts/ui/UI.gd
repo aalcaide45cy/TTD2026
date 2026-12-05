@@ -172,6 +172,7 @@ func _build_topbar() -> void:
 	hb.add_child(_button("Ciudades", open_list.bind("towns")))
 	hb.add_child(_button("Industrias", open_list.bind("industries")))
 	hb.add_child(_button("Noticias", open_news))
+	hb.add_child(_button("Ayuda", open_help))
 	hb.add_child(_button("Guardar", quick_save, "F5"))
 	hb.add_child(_button("Cargar", quick_load, "F9"))
 	hb.add_child(_button("Menú", show_main_menu))
@@ -1084,7 +1085,42 @@ func _on_list_activate(i: int) -> void:
 			_refresh_info(true)
 			info_win.show()
 
+func open_help() -> void:
+	var txt = "[b]Cómo ganar dinero[/b]\n"
+	txt += "1. Construye dos estaciones y un depósito. 2. Compra un vehículo en el depósito. 3. Haz clic en las estaciones para crear su ruta.\n"
+	txt += "Cuanto más lejos y más rápido lleves la carga, más cobras. La carga que tarda demasiado pierde valor.\n\n"
+	txt += "[b]Cadenas de producción[/b]\n"
+	for k in Defs.INDUSTRY.keys():
+		var d: Dictionary = Defs.INDUSTRY[k]
+		var line = "[color=#%s]■[/color] [b]%s[/b] (%d–%s): " % [d.color.to_html(false), d.name, d.from, "hoy" if d.to >= 9999 else str(d.to)]
+		if not d.produces.is_empty():
+			line += "produce " + ", ".join(d.produces.keys().map(func(c): return Defs.CARGO[c].name))
+		if not d.accepts.is_empty():
+			line += "acepta " + ", ".join(d.accepts.map(func(c): return Defs.CARGO[c].name))
+			if d.has("converts"):
+				var outs = []
+				for v in d.converts.values():
+					if not Defs.CARGO[v].name in outs:
+						outs.append(Defs.CARGO[v].name)
+				if d.has("byproduct"):
+					for c in d.byproduct.keys():
+						outs.append(Defs.CARGO[c].name)
+				line += " → produce " + ", ".join(outs)
+		txt += line + "\n"
+	txt += "\n[b]Las ciudades aceptan[/b] (según población)\n"
+	for c in Defs.TOWN_ACCEPTS.keys():
+		txt += "%s desde %d habitantes\n" % [Defs.CARGO[c].name, Defs.TOWN_ACCEPTS[c]]
+	txt += "\n[b]Consejos[/b]\n· Las estaciones contiguas se unen: así puedes hacer transbordos entre tren, barco y avión.\n"
+	txt += "· Marca «Carga completa» en la parada de origen de las rutas de mercancías.\n"
+	txt += "· Los trenes eléctricos necesitan vía electrificada; monorraíl, maglev e hyperloop usan su propia vía.\n"
+	txt += "· Bajar el terreno a nivel 0 crea canales navegables.\n"
+	txt += "· Las ciudades bien comunicadas crecen y aceptan más tipos de carga."
+	news_text.text = txt
+	news_win.title = "Ayuda"
+	news_win.show()
+
 func open_news() -> void:
+	news_win.title = "Noticias"
 	var txt = ""
 	var colors = {"good": "#8fe38f", "warn": "#ff9a80", "era": "#e8b14a", "new": "#80c8ff", "info": "#dddddd"}
 	for n in Game.news_log:

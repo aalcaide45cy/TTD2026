@@ -75,8 +75,11 @@ func is_free_land(i: int) -> bool:
 func emit_changed(p: Vector2i, r: int = 1) -> void:
 	tiles_changed.emit(Rect2i(p - Vector2i(r, r), Vector2i(r * 2 + 1, r * 2 + 1)))
 
-func bump_network() -> void:
-	network_version += 1
+## removal=true cuando se pierde conectividad: los vehículos replanifican su ruta.
+## Al añadir tramos no hace falta (los vehículos perdidos reintentan cada pocos días).
+func bump_network(removal := false) -> void:
+	if removal:
+		network_version += 1
 	network_changed.emit()
 
 func update_terrain_at(i: int) -> void:
@@ -644,7 +647,7 @@ func demolish(p: Vector2i, dry: bool) -> Dictionary:
 			stations.erase(st.id)
 			st.removed = true
 		tiles_changed.emit(rect.grow(2))
-		bump_network()
+		bump_network(true)
 		return {"ok": true, "cost": cost, "err": ""}
 	if k == K.DEPOT:
 		cost = 200
@@ -663,7 +666,7 @@ func demolish(p: Vector2i, dry: bool) -> Dictionary:
 		obj_kind[i] = K.NONE
 		obj_id[i] = -1
 		emit_changed(p, 2)
-		bump_network()
+		bump_network(true)
 		return {"ok": true, "cost": cost, "err": ""}
 	if road[i] != 0 or rail[i] != 0:
 		cost = 60 if road_owner[i] == 0 else 500
@@ -682,7 +685,7 @@ func demolish(p: Vector2i, dry: bool) -> Dictionary:
 		rail_type[i] = 0
 		road_owner[i] = 0
 		emit_changed(p, 2)
-		bump_network()
+		bump_network(true)
 		return {"ok": true, "cost": cost, "err": ""}
 	if trees[i] > 0:
 		cost = 20
@@ -746,7 +749,7 @@ func terraform(p: Vector2i, delta: int, dry: bool) -> Dictionary:
 			update_terrain_at(n)
 	emit_changed(p, 2)
 	if nh == 0 or nh - delta == 0:
-		bump_network()
+		bump_network(true)
 	return {"ok": true, "cost": cost, "err": ""}
 
 func plant_tree(p: Vector2i, dry: bool) -> Dictionary:

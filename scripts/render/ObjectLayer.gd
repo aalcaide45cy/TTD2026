@@ -53,7 +53,7 @@ func _desired(x: int, y: int) -> Dictionary:
 		World.K.HOUSE:
 			var hs = world.houses.get(i)
 			if hs:
-				return {"key": hs.key, "tiles": 1, "pos": Iso.to_screen(x + 1, y + 1, hh), "scale": 1.0}
+				return {"key": hs.key, "tiles": 1, "pos": Iso.to_screen(x + 0.94, y + 0.94, hh), "scale": 0.88}
 		World.K.INDUSTRY:
 			var ind = world.industry_at(i)
 			if ind and ind.pos == Vector2i(x, y):
