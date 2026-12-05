@@ -214,6 +214,53 @@ func _ready() -> void:
 			break
 	await get_tree().process_frame
 	check(true, "ventanas abiertas sin errores")
+	# flujo de herramientas como lo haría el jugador
+	var ww: World = G.world
+	var t0 = ww.towns[0]
+	var p0 = Vector2i(-1, -1)
+	for y in range(4, ww.h - 4):
+		for x in range(4, ww.w - 12):
+			if ww.build_road(Vector2i(x, y), Vector2i(x + 6, y), 3, true).ok:
+				var ok = true
+				for k in 7:
+					if not ww.is_free_land(ww.idx(x + k, y)) or not ww.is_free_land(ww.idx(x + k, y + 1)):
+						ok = false
+				if ok:
+					p0 = Vector2i(x, y)
+					break
+		if p0.x >= 0:
+			break
+	var m_before: float = G.money
+	scene.set_tool("road", 3)
+	scene._apply_tool(p0, p0 + Vector2i(6, 0))
+	check(ww.road[ww.idx(p0.x + 3, p0.y)] == 10, "herramienta carretera construye")
+	check(G.money < m_before, "la construcción cuesta dinero")
+	scene.set_tool("station", "road_stop")
+	scene._apply_tool(p0 + Vector2i(1, 0), p0 + Vector2i(1, 0))
+	scene._apply_tool(p0 + Vector2i(5, 0), p0 + Vector2i(5, 0))
+	check(ww.station_at(ww.idx(p0.x + 1, p0.y)) != null, "herramienta parada")
+	scene.set_tool("depot", "road_depot")
+	scene._apply_tool(p0 + Vector2i(3, 1), p0 + Vector2i(3, 1))
+	var dep_i = ww.idx(p0.x + 3, p0.y + 1)
+	check(ww.depots.has(dep_i), "herramienta cochera")
+	scene.set_tool("info")
+	scene.ui.open_tile_info(p0 + Vector2i(3, 1))
+	scene.ui.open_buy("road", dep_i, null)
+	scene.ui._do_buy()
+	var bought = G.vehicles[-1]
+	check(bought.mode == "road" and scene.tool == "order", "compra desde la ventana y modo rutas")
+	scene._apply_tool(p0 + Vector2i(1, 0), p0 + Vector2i(1, 0))
+	scene._apply_tool(p0 + Vector2i(5, 0), p0 + Vector2i(5, 0))
+	check(bought.orders.size() == 2 and bought.state == "moving", "órdenes añadidas con clics (estado %s)" % bought.state)
+	scene.set_tool("demolish")
+	scene._apply_tool(p0 + Vector2i(3, 0), p0 + Vector2i(3, 0))
+	check(ww.road[ww.idx(p0.x + 3, p0.y)] == 0, "demoler")
+	for k in 40:
+		G.step(D.DAY_SECONDS / 4.0)
+	check(bought.state in ["lost", "loading", "moving"], "el vehículo reacciona al corte (estado %s)" % bought.state)
+	scene._update_preview(p0)
+	scene.ui.open_help()
+	scene.ui.show_main_menu()
 
 	print("")
 	print("RESULTADO: %s (%d fallos)" % ["OK" if failures == 0 else "FALLOS", failures])
